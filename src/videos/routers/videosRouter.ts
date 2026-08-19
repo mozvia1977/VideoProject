@@ -3,22 +3,21 @@ import { db } from '../../db/in-memory.db';
 import { HttpStatus } from '../../core/types/http-statuses';
 import { createErrorMessages } from '../../core/utils/error.utils';
 import { Video } from '../types/video';
-import { VideoCreateInput, VideoUpdateInput } from '../dto/video.input';
-import { VideoListOutput } from '../dto/video.output';
-import { validateVideoAttributes } from '../validation/video-attributes.validation';
-import { mapToVideoOutput } from './mappers/map-video-to-output';
-import { mapToVideoListOutput } from './mappers/map-list-videos-to-output';
+import { VideoInputDto } from '../dto/video.input.dto';
+import { validateVideoInputDto } from '../validation/video-input-dto.validation';
+import { isAnyArrayBuffer } from 'node:util/types';
 
-// Все ответы этого роутера — в формате JSON:API (data / type / id / attributes).
+// Все маршруты, связанные с водителями, вынесены в отдельный роутер.
+// В setup-app он подключается по базовому пути '/drivers'.
 export const videosRouter = Router({});
 
 videosRouter
-  // Список всех video: { meta, data: [...] }.
-  .get('', (req: Request, res: Response<VideoListOutput>) => {
-    res.status(HttpStatus.Ok).send(mapToVideoListOutput(db.videos));
+  // Список всех video.
+  .get('', (req: Request, res: Response) => {
+    res.status(HttpStatus.Ok).send(db.videos);
   })
 
-  // Одно видео по id: { data: { ... } }.
+  // Video по id.
   .get('/:id', (req: Request<{ id: string }>, res: Response) => {
     const video = db.videos.find((d) => d.id === +req.params.id);
 
@@ -31,14 +30,12 @@ videosRouter
       return;
     }
 
-    res.status(HttpStatus.Ok).send(mapToVideoOutput(video));
+    res.status(HttpStatus.Ok).send(video);
   })
 
-  // Создание video: валидируем атрибуты, затем создаём.
-  .post('', (req: Request<{}, {}, VideoCreateInput>, res: Response) => {
-    const attributes = req.body.data.attributes;
-
-    const errors = validateVideoAttributes(attributes);
+  // Создание Video: сначала валидируем тело, затем создаём.
+  .post('', (req: Request<{}, {}, VideoInputDto>, res: Response) => {
+    const errors = validateVideoInputDto(req.body);
 
     if (errors.length > 0) {
       res.status(HttpStatus.BadRequest).send(createErrorMessages(errors));
@@ -49,18 +46,24 @@ videosRouter
 
     const newVideo: Video = {
       id: lastVideo ? lastVideo.id + 1 : 1,
-      ...attributes,
+      title: req.body.title,
+      author: req.body.author,
+      canBeDownloaded: req.body.canBeDownloaded,
+      minAgeRestriction: req.body.minAgeRestriction,
+      publicationDate: req.body.publicationDate,
+      availableResolutions: req.body.availableResolutions,
       createdAt: new Date(),
+    
     };
 
     db.videos.push(newVideo);
-    res.status(HttpStatus.Created).send(mapToVideoOutput(newVideo));
+    res.status(HttpStatus.Created).send(newVideo);
   })
 
-  // Обновление Video: проверяем существование, затем валидируем атрибуты.
+  // Обновление Video: проверяем, что он существует, затем валидируем тело.
   .put(
     '/:id',
-    (req: Request<{ id: string }, {}, VideoUpdateInput>, res: Response) => {
+    (req: Request<{ id: string }, {}, VideoInputDto>, res: Response) => {
       const index = db.videos.findIndex((d) => d.id === +req.params.id);
 
       if (index === -1) {
@@ -72,23 +75,21 @@ videosRouter
         return;
       }
 
-      const attributes = req.body.data.attributes;
-
-      const errors = validateVideoAttributes(attributes);
+      const errors = validateVideoInputDto(req.body);
 
       if (errors.length > 0) {
         res.status(HttpStatus.BadRequest).send(createErrorMessages(errors));
         return;
       }
 
-      // Обновляем поля из attributes, сохраняя служебные id и createdAt.
-      db.videos[index] = { ...db.videos[index], ...attributes };
+      // Обновляем поля из тела запроса, сохраняя служебные id и createdAt.
+      db.videos[index] = { ...db.videos[index], ...req.body };
 
       res.sendStatus(HttpStatus.NoContent);
     },
   )
 
-  // Удаление video по id.
+  // Удаление Video по id.
   .delete('/:id', (req: Request<{ id: string }>, res: Response) => {
     const index = db.videos.findIndex((d) => d.id === +req.params.id);
 
@@ -96,7 +97,7 @@ videosRouter
       res
         .status(HttpStatus.NotFound)
         .send(
-          createErrorMessages([{ field: 'id', message: 'Video not found' }]),
+          createErrorMessages([{ field: 'id', message: 'Driver not found' }]),
         );
       return;
     }

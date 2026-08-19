@@ -17,7 +17,7 @@ export type Video = {
   author: string;
   canBeDownloaded: boolean; // By default - false
   minAgeRestriction: number | null; // integer($int32), min: 1, max: 18, default: null
-  createdAt: string; // string($date-time)
+  createdAt: any; // string($date-time)
   publicationDate: string; // string($date-time), By default - +1 day from CreatedAt
   availableResolutions: Resolutions[]; // Массив разрешений из Enum
 };
