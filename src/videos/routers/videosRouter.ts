@@ -83,7 +83,7 @@ videosRouter
       }
 
       // Обновляем поля из тела запроса, сохраняя служебные id и createdAt.
-      db.videos[index] = { ...db.videos[index], ...req.body };
+      db.videos[index] = { ...db.videos[index], ...req.body } as Video;
 
       res.sendStatus(HttpStatus.NoContent);
     },
