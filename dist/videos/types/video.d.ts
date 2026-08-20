@@ -14,7 +14,7 @@ export type Video = {
     author: string;
     canBeDownloaded: boolean;
     minAgeRestriction: number | null;
-    createdAt: string;
+    createdAt: any;
     publicationDate: string;
     availableResolutions: Resolutions[];
 };

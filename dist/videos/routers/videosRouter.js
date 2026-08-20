@@ -1,14 +1,15 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.driversRouter = void 0;
+exports.videosRouter = void 0;
 const express_1 = require("express");
 const in_memory_db_1 = require("../../db/in-memory.db");
 const http_statuses_1 = require("../../core/types/http-statuses");
 const error_utils_1 = require("../../core/utils/error.utils");
+const video_input_dto_validation_1 = require("../validation/video-input-dto.validation");
 // Все маршруты, связанные с водителями, вынесены в отдельный роутер.
 // В setup-app он подключается по базовому пути '/drivers'.
-exports.driversRouter = (0, express_1.Router)({});
-exports.driversRouter
+exports.videosRouter = (0, express_1.Router)({});
+exports.videosRouter
     // Список всех video.
     .get('', (req, res) => {
     res.status(http_statuses_1.HttpStatus.Ok).send(in_memory_db_1.db.videos);
@@ -19,63 +20,60 @@ exports.driversRouter
     if (!video) {
         res
             .status(http_statuses_1.HttpStatus.NotFound)
-            .send((0, error_utils_1.createErrorMessages)([{ field: 'id', message: 'Driver not found' }]));
+            .send((0, error_utils_1.createErrorMessages)([{ field: 'id', message: 'Video not found' }]));
         return;
     }
     res.status(http_statuses_1.HttpStatus.Ok).send(video);
 })
-    // Создание водителя: сначала валидируем тело, затем создаём.
+    // Создание Video: сначала валидируем тело, затем создаём.
     .post('', (req, res) => {
-    const errors = validateDriverInputDto(req.body);
+    const errors = (0, video_input_dto_validation_1.validateVideoInputDto)(req.body);
     if (errors.length > 0) {
         res.status(http_statuses_1.HttpStatus.BadRequest).send((0, error_utils_1.createErrorMessages)(errors));
         return;
     }
-    const lastDriver = in_memory_db_1.db.drivers[in_memory_db_1.db.drivers.length - 1];
-    const newDriver = {
-        id: lastDriver ? lastDriver.id + 1 : 1,
-        name: req.body.name,
-        phoneNumber: req.body.phoneNumber,
-        email: req.body.email,
-        vehicleMake: req.body.vehicleMake,
-        vehicleModel: req.body.vehicleModel,
-        vehicleYear: req.body.vehicleYear,
-        vehicleLicensePlate: req.body.vehicleLicensePlate,
-        vehicleDescription: req.body.vehicleDescription,
-        vehicleFeatures: req.body.vehicleFeatures,
+    const lastVideo = in_memory_db_1.db.videos[in_memory_db_1.db.videos.length - 1];
+    const newVideo = {
+        id: lastVideo ? lastVideo.id + 1 : 1,
+        title: req.body.title,
+        author: req.body.author,
+        canBeDownloaded: req.body.canBeDownloaded,
+        minAgeRestriction: req.body.minAgeRestriction,
+        publicationDate: req.body.publicationDate,
+        availableResolutions: req.body.availableResolutions,
         createdAt: new Date(),
     };
-    in_memory_db_1.db.drivers.push(newDriver);
-    res.status(http_statuses_1.HttpStatus.Created).send(newDriver);
+    in_memory_db_1.db.videos.push(newVideo);
+    res.status(http_statuses_1.HttpStatus.Created).send(newVideo);
 })
-    // Обновление водителя: проверяем, что он существует, затем валидируем тело.
+    // Обновление Video: проверяем, что он существует, затем валидируем тело.
     .put('/:id', (req, res) => {
-    const index = in_memory_db_1.db.drivers.findIndex((d) => d.id === +req.params.id);
+    const index = in_memory_db_1.db.videos.findIndex((d) => d.id === +req.params.id);
     if (index === -1) {
         res
             .status(http_statuses_1.HttpStatus.NotFound)
-            .send((0, error_utils_1.createErrorMessages)([{ field: 'id', message: 'Driver not found' }]));
+            .send((0, error_utils_1.createErrorMessages)([{ field: 'id', message: 'Video not found' }]));
         return;
     }
-    const errors = validateDriverInputDto(req.body);
+    const errors = (0, video_input_dto_validation_1.validateVideoInputDto)(req.body);
     if (errors.length > 0) {
         res.status(http_statuses_1.HttpStatus.BadRequest).send((0, error_utils_1.createErrorMessages)(errors));
         return;
     }
     // Обновляем поля из тела запроса, сохраняя служебные id и createdAt.
-    in_memory_db_1.db.drivers[index] = { ...in_memory_db_1.db.drivers[index], ...req.body };
+    in_memory_db_1.db.videos[index] = { ...in_memory_db_1.db.videos[index], ...req.body };
     res.sendStatus(http_statuses_1.HttpStatus.NoContent);
 })
-    // Удаление водителя по id.
+    // Удаление Video по id.
     .delete('/:id', (req, res) => {
-    const index = in_memory_db_1.db.drivers.findIndex((d) => d.id === +req.params.id);
+    const index = in_memory_db_1.db.videos.findIndex((d) => d.id === +req.params.id);
     if (index === -1) {
         res
             .status(http_statuses_1.HttpStatus.NotFound)
             .send((0, error_utils_1.createErrorMessages)([{ field: 'id', message: 'Driver not found' }]));
         return;
     }
-    in_memory_db_1.db.drivers.splice(index, 1);
+    in_memory_db_1.db.videos.splice(index, 1);
     res.sendStatus(http_statuses_1.HttpStatus.NoContent);
 });
 //# sourceMappingURL=videosRouter.js.map
