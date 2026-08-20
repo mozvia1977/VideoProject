@@ -33,15 +33,17 @@ exports.videosRouter
         return;
     }
     const lastVideo = in_memory_db_1.db.videos[in_memory_db_1.db.videos.length - 1];
+    const today = new Date();
+    const pubDate = today.setDate(today.getDate() + 1);
     const newVideo = {
         id: lastVideo ? lastVideo.id + 1 : 1,
         title: req.body.title,
         author: req.body.author,
-        canBeDownloaded: req.body.canBeDownloaded,
-        minAgeRestriction: req.body.minAgeRestriction,
-        publicationDate: req.body.publicationDate,
+        canBeDownloaded: false,
+        minAgeRestriction: req.body.minAgeRestriction || null,
+        publicationDate: String(pubDate), //надо прибавить один день,
         availableResolutions: req.body.availableResolutions,
-        createdAt: new Date(),
+        createdAt: today.toISOString(),
     };
     in_memory_db_1.db.videos.push(newVideo);
     res.status(http_statuses_1.HttpStatus.Created).send(newVideo);

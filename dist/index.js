@@ -8,7 +8,7 @@ const setup_app_1 = require("./setup-app");
 // создание приложения
 const app = (0, express_1.default)();
 (0, setup_app_1.setupApp)(app);
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 3000;
 // ф-ия listen - запускает сервер и начинает прослушивать входящие запросы на указанном порту.
 app.listen(PORT, () => {
     console.log(`Example app listening on port ${PORT}`);

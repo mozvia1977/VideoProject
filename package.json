@@ -7,7 +7,7 @@
   "license": "y",
   "private": true,
   "description": "1",
-  "type": "module",
+  "type": "commonjs" ,
   "dependencies": {
     "express": "^5.2.1"
   },

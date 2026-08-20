@@ -44,15 +44,19 @@ videosRouter
 
     const lastVideo = db.videos[db.videos.length - 1];
 
+    const today = new Date();
+    const pubDate = today.setDate(today.getDate()+1);
+
+
     const newVideo: Video = {
       id: lastVideo ? lastVideo.id + 1 : 1,
       title: req.body.title,
       author: req.body.author,
-      canBeDownloaded: req.body.canBeDownloaded,
-      minAgeRestriction: req.body.minAgeRestriction,
-      publicationDate: req.body.publicationDate,
+      canBeDownloaded: false,
+      minAgeRestriction: req.body.minAgeRestriction || null,
+      publicationDate: String(pubDate), //надо прибавить один день,
       availableResolutions: req.body.availableResolutions,
-      createdAt: new Date(),
+      createdAt: today.toISOString(),
     
     };
 
