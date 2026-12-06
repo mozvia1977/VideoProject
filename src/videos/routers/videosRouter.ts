@@ -25,7 +25,7 @@ videosRouter
       res
         .status(HttpStatus.NotFound)
         .send(
-          createErrorMessages([{ field: 'id', message: 'Video not found' }]),
+          createErrorMessages([{ field: req.params.id, message: 'Video not found' }]),
         );
       return;
     }
@@ -101,7 +101,7 @@ videosRouter
       res
         .status(HttpStatus.NotFound)
         .send(
-          createErrorMessages([{ field: 'id', message: 'Driver not found' }]),
+          createErrorMessages([{ field: req.params.id , message: 'Video not found' }]),
         );
       return;
     }

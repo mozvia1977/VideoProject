@@ -20,7 +20,7 @@ exports.videosRouter
     if (!video) {
         res
             .status(http_statuses_1.HttpStatus.NotFound)
-            .send((0, error_utils_1.createErrorMessages)([{ field: 'id', message: 'Video not found' }]));
+            .send((0, error_utils_1.createErrorMessages)([{ field: req.params.id, message: 'Video not found' }]));
         return;
     }
     res.status(http_statuses_1.HttpStatus.Ok).send(video);
@@ -72,7 +72,7 @@ exports.videosRouter
     if (index === -1) {
         res
             .status(http_statuses_1.HttpStatus.NotFound)
-            .send((0, error_utils_1.createErrorMessages)([{ field: 'id', message: 'Driver not found' }]));
+            .send((0, error_utils_1.createErrorMessages)([{ field: req.params.id, message: 'Video not found' }]));
         return;
     }
     in_memory_db_1.db.videos.splice(index, 1);
