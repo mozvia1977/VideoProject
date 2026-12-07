@@ -6,7 +6,7 @@ import { HttpStatus } from '../../core/types/http-statuses';
 export const testingRouter = Router({});
 
 // Полностью очищает данные (используется в e2e-тестах перед прогоном).
-testingRouter.delete('/testing/all-data', (req: Request, res: Response) => {
+testingRouter.delete('/all-data', (req: Request, res: Response) => {
   db.videos = [];
   res.sendStatus(HttpStatus.NoContent);
 });
