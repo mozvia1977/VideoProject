@@ -16,7 +16,7 @@ export const setupApp = (app: Express) => {
 
   // Каждый модуль подключается по своему базовому пути (все ресурсы — под /api).
   app.use('/api/videos', videosRouter);
-  app.use('/api/testing', testingRouter);
+  app.use('/api/testing/all-data', testingRouter);
 
   // Swagger UI с документацией API (доступно по /api).
   //setupSwagger(app);
