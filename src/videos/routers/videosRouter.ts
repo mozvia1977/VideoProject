@@ -3,21 +3,18 @@ import { db } from '../../db/in-memory.db';
 import { HttpStatus } from '../../core/types/http-statuses';
 import { createErrorMessages } from '../../core/utils/error.utils';
 import { Video } from '../types/video';
-import { VideoInputDto } from '../dto/video.input.dto';
-import { validateVideoInputDto } from '../validation/video-input-dto.validation';
-import { isAnyArrayBuffer } from 'node:util/types';
+import {
+  validateCreateVideoDto,
+  validateUpdateVideoDto,
+} from '../validation/video-input-dto.validation';
 
-// Все маршруты, связанные с водителями, вынесены в отдельный роутер.
-// В setup-app он подключается по базовому пути '/drivers'.
 export const videosRouter = Router({});
 
 videosRouter
-  // Список всех video.
   .get('', (req: Request, res: Response) => {
     res.status(HttpStatus.Ok).send(db.videos);
   })
 
-  // Video по id.
   .get('/:id', (req: Request<{ id: string }>, res: Response) => {
     const video = db.videos.find((d) => d.id === +req.params.id);
 
@@ -25,7 +22,7 @@ videosRouter
       res
         .status(HttpStatus.NotFound)
         .send(
-          createErrorMessages([{ field: req.params.id, message: 'Video not found' }]),
+          createErrorMessages([{ field: 'id', message: 'Video not found' }]),
         );
       return;
     }
@@ -33,9 +30,8 @@ videosRouter
     res.status(HttpStatus.Ok).send(video);
   })
 
-  // Создание Video: сначала валидируем тело, затем создаём.
-  .post('', (req: Request<{}, {}, VideoInputDto>, res: Response) => {
-    const errors = validateVideoInputDto(req.body);
+  .post('', (req: Request, res: Response) => {
+    const errors = validateCreateVideoDto(req.body);
 
     if (errors.length > 0) {
       res.status(HttpStatus.BadRequest).send(createErrorMessages(errors));
@@ -44,56 +40,55 @@ videosRouter
 
     const lastVideo = db.videos[db.videos.length - 1];
 
-    const today = new Date();
-    const pubDate = today.setDate(today.getDate()+1);
-
+    const createdAt = new Date();
+    const publicationDate = new Date(
+      createdAt.getTime() + 24 * 60 * 60 * 1000,
+    );
 
     const newVideo: Video = {
       id: lastVideo ? lastVideo.id + 1 : 1,
       title: req.body.title,
       author: req.body.author,
       canBeDownloaded: false,
-      minAgeRestriction: req.body.minAgeRestriction || null,
-      publicationDate: String(pubDate), //надо прибавить один день,
+      minAgeRestriction: null,
+      publicationDate: publicationDate.toISOString(),
       availableResolutions: req.body.availableResolutions,
-      createdAt: today.toISOString(),
-    
+      createdAt: createdAt.toISOString(),
     };
 
     db.videos.push(newVideo);
     res.status(HttpStatus.Created).send(newVideo);
   })
 
-  // Обновление Video: проверяем, что он существует, затем валидируем тело.
-  .put(
-    '/:id',
-    (req: Request<{ id: string }, {}, VideoInputDto>, res: Response) => {
-      const index = db.videos.findIndex((d) => d.id === +req.params.id);
+  .put('/:id', (req: Request<{ id: string }>, res: Response) => {
+    const errors = validateUpdateVideoDto(req.body);
 
-      if (index === -1) {
-        res
-          .status(HttpStatus.NotFound)
-          .send(
-            createErrorMessages([{ field: 'id', message: 'Video not found' }]),
-          );
-        return;
-      }
+    if (errors.length > 0) {
+      res.status(HttpStatus.BadRequest).send(createErrorMessages(errors));
+      return;
+    }
 
-      const errors = validateVideoInputDto(req.body);
+    const video = db.videos.find((d) => d.id === +req.params.id);
 
-      if (errors.length > 0) {
-        res.status(HttpStatus.BadRequest).send(createErrorMessages(errors));
-        return;
-      }
+    if (!video) {
+      res
+        .status(HttpStatus.NotFound)
+        .send(
+          createErrorMessages([{ field: 'id', message: 'Video not found' }]),
+        );
+      return;
+    }
 
-      // Обновляем поля из тела запроса, сохраняя служебные id и createdAt.
-      db.videos[index] = { ...db.videos[index], ...req.body } as Video;
+    video.title = req.body.title;
+    video.author = req.body.author;
+    video.availableResolutions = req.body.availableResolutions;
+    video.canBeDownloaded = req.body.canBeDownloaded;
+    video.minAgeRestriction = req.body.minAgeRestriction;
+    video.publicationDate = req.body.publicationDate;
 
-      res.sendStatus(HttpStatus.NoContent);
-    },
-  )
+    res.sendStatus(HttpStatus.NoContent);
+  })
 
-  // Удаление Video по id.
   .delete('/:id', (req: Request<{ id: string }>, res: Response) => {
     const index = db.videos.findIndex((d) => d.id === +req.params.id);
 
@@ -101,7 +96,7 @@ videosRouter
       res
         .status(HttpStatus.NotFound)
         .send(
-          createErrorMessages([{ field: req.params.id , message: 'Video not found' }]),
+          createErrorMessages([{ field: 'id', message: 'Video not found' }]),
         );
       return;
     }
